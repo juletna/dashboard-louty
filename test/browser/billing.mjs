@@ -229,6 +229,25 @@ try {
   assert.equal(await page.locator('.forecast-potential.is-empty[aria-disabled="true"]').count(),3,'all cards disabled when empty');
   assert.ok(Math.abs((await page.locator('#cap-forecast').boundingBox()).width-originalGaugeWidth)<1);
   await snapshotLayout('all-empty');
+  // Manual exclusions stay findable and can be reinstated through the quote's sheet.
+  await page.setViewportSize({width:1440,height:1100});
+  const estimateBefore=await page.locator('.forecast-estimated').innerText();
+  await page.locator('[data-f-filter=waiting]').press('End');
+  assert.equal(await page.locator('[data-f-filter=excluded]').getAttribute('aria-selected'),'true');
+  const excludedBefore=await page.locator('#forecast-dashboard-tables tbody tr').count();
+  assert.ok(excludedBefore>0);
+  assert.match(await page.locator('#forecast-dashboard-tables').innerText(),/Q-WAIT/);
+  assert.equal(await page.locator('#forecast-dashboard-tables [data-f-target=exclude]').count(),0,'no exclude link in the excluded tab');
+  assert.equal(await page.locator('.forecast-estimated').innerText(),estimateBefore,'exclusions stay out of the estimate');
+  await openActions(tableRow());
+  await tableRow().locator('[data-f-target=waiting]').click();
+  assert.equal(await page.locator('#forecast-editor').evaluate(e=>e.open),true,'reinstating asks for the amount');
+  assert.equal(await page.locator('#forecast-situation').inputValue(),'waiting');
+  await page.locator('#forecast-amount').fill('70');
+  await page.locator('#forecast-form').evaluate(f=>f.requestSubmit());
+  assert.equal(await page.locator('#forecast-dashboard-tables tbody tr').count(),excludedBefore-1);
+  assert.equal(await page.locator('.forecast-quick-filters [data-f-filter=waiting]').textContent(),'En attente client 1');
+  assert.deepEqual(errors,[]);
   assert.deepEqual(errors,[]);
   console.log('Facturation : statuts, reste candidat, totaux, acompte déduit du reste, situations impayées, attentes séparées et décision mémorisée validés.');
 } finally {await browser?.close();await new Promise(done=>server.close(done));rmSync(directory,{recursive:true,force:true});}

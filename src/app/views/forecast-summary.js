@@ -2,7 +2,7 @@ import { forecastCoverage } from '../domain/forecast.js';
 import { KPI_ICONS, renderKpiCard } from './kpi-card.js';
 
 // Presentation only: the underlying confirmed selections and annual scenario are unchanged.
-export const FORECAST_TAB_LABELS = { confirmed:'À facturer (estimation)', waiting:'En attente client', validation:'En attente de validation', review:'À examiner' };
+export const FORECAST_TAB_LABELS = { confirmed:'À facturer (estimation)', waiting:'En attente client', validation:'En attente de validation', review:'À examiner', excluded:'Exclus' };
 
 // Tabs, search and table of the quotes modal; the summary only keeps the entry button.
 export function renderQuotesPanel({ search, tables, activeTab, counts, escape: esc }) {
