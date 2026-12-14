@@ -2507,7 +2507,7 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
         const finalInvoices = remaining.filter((b) => b.type === "Facture");
         const coverage = [...remaining, ...advances];
         const lastFinal = finalInvoices.map((b) => b.date).sort().at(-1);
-        if (qs.length === 1 && unresolved.length === 1 && !qs.some((other) => results.get(other.key)?.status === "ambiguous") && !risky && advances.length && finalInvoices.length && Number.isFinite(q.amount_ttc) && q.amount_ttc > 0 && coverage.every((b) => Number.isFinite(b.amount_ttc) && b.amount_ttc > 0 && isConfirmed(b)) && advances.every((b) => b.date <= lastFinal && Number.isFinite(b.paid) && cents2(b.paid) === cents2(b.amount_ttc)) && coverage.reduce((sum2, b) => sum2 + cents2(b.amount), 0) === cents2(q.amount) && coverage.reduce((sum2, b) => sum2 + cents2(b.amount_ttc), 0) === cents2(q.amount_ttc)) {
+        if (unresolved.length === 1 && qs.every((other) => other === q || results.get(other.key)?.status === "complete" && advances.every((a) => results.get(other.key).matched.every((m) => validDate(m.date) && m.date < a.date))) && !risky && advances.length && finalInvoices.length && Number.isFinite(q.amount_ttc) && q.amount_ttc > 0 && coverage.every((b) => Number.isFinite(b.amount_ttc) && b.amount_ttc > 0 && isConfirmed(b)) && advances.every((b) => b.date <= lastFinal && Number.isFinite(b.paid) && cents2(b.paid) === cents2(b.amount_ttc)) && coverage.reduce((sum2, b) => sum2 + cents2(b.amount), 0) === cents2(q.amount) && coverage.reduce((sum2, b) => sum2 + cents2(b.amount_ttc), 0) === cents2(q.amount_ttc)) {
           coverage.forEach((b) => used.add(b.key));
           record(q, "complete", coverage, 0, "settled-with-advance");
           continue;
@@ -6801,7 +6801,7 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
     var spb = document.querySelector(".sp-body");
     if (spb) spb.addEventListener("scroll", hide);
   })();
-  var APP_VERSION = "20261214-063859";
+  var APP_VERSION = "20261214-064922";
   function showUpdateBanner(base, v) {
     if (document.getElementById("update-banner")) return;
     var d = document.createElement("div");

@@ -108,7 +108,10 @@ export function matchQuoteCandidates(documents = []) {
       const finalInvoices = remaining.filter(b => b.type === 'Facture');
       const coverage = [...remaining, ...advances];
       const lastFinal = finalInvoices.map(b => b.date).sort().at(-1);
-      if (qs.length === 1 && unresolved.length === 1 && !qs.some(other => results.get(other.key)?.status === 'ambiguous') &&
+      // The client's other quotes must already be covered by their own invoices,
+      // all issued before these deposits: a deposit cannot belong to them.
+      if (unresolved.length === 1 && qs.every(other => other === q || (results.get(other.key)?.status === 'complete' &&
+            advances.every(a => results.get(other.key).matched.every(m => validDate(m.date) && m.date < a.date)))) &&
           !risky && advances.length && finalInvoices.length &&
           Number.isFinite(q.amount_ttc) && q.amount_ttc > 0 &&
           coverage.every(b => Number.isFinite(b.amount_ttc) && b.amount_ttc > 0 && isConfirmed(b)) &&

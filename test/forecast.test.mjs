@@ -275,6 +275,12 @@ test('confirmed final invoices and paid advances can jointly cover HT and TTC wi
   // A historical deposit could already belong to the other fully invoiced quote.
   assert.equal(withExactOther[0].status,'ambiguous');
   assert.equal(withExactOther.find(r=>r.number==='other').status,'complete');
+  // Earlier quotes billed in full before the deposit cannot own it.
+  const earlierBilled=match([...input,doc('old-q',900,'Devis',{date:'2025-06-01'}),doc('old-f',900,'Facture',{state:'Confirmé',date:'2025-07-01'})]);
+  assert.equal(earlierBilled[0].status,'complete'); assert.equal(earlierBilled[0].reason,'settled-with-advance');
+  assert.equal(earlierBilled.find(r=>r.number==='old-q').status,'complete');
+  const sameDay=match([...input,doc('old-q',900,'Devis',{date:'2025-06-01'}),doc('old-f',900,'Facture',{state:'Confirmé',date:'2026-02-01'})]);
+  assert.notEqual(sameDay[0].reason,'settled-with-advance');
 });
 
 test('an advance potentially settled in another complete quote cannot cover the remaining quote', () => {
