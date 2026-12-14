@@ -247,6 +247,27 @@ try {
   await page.locator('#forecast-form').evaluate(f=>f.requestSubmit());
   assert.equal(await page.locator('#forecast-dashboard-tables tbody tr').count(),excludedBefore-1);
   assert.equal(await page.locator('.forecast-quick-filters [data-f-filter=waiting]').textContent(),'En attente client 1');
+  // An excluded quote with invoices can be marked billed; one the export shows billed never stays excluded.
+  await page.evaluate(()=>{const saved=JSON.parse(localStorage.getItem('cabestan_forecast_v1'));
+    const [key]=saved.entries.find(([k])=>k.includes('Q-WAIT'));
+    for(const number of ['Q-SCOPE','Q-COVERED'])saved.entries.push([key.replace('Q-WAIT',number),{action:'exclude',fingerprint:'manual',quote:{number}}]);
+    localStorage.setItem('cabestan_forecast_v1',JSON.stringify(saved));});
+  await page.reload();
+  await page.locator('[data-f-action=quotes]').click();
+  await page.locator('[data-f-filter=excluded]').click();
+  const scopeRow=()=>page.locator('#forecast-dashboard-tables tr').filter({hasText:'Q-SCOPE'});
+  assert.doesNotMatch(await page.locator('#forecast-dashboard-tables').innerText(),/Q-COVERED/,'billed according to the export');
+  assert.match(await scopeRow().innerText(),/Facturé : FS · 270 €/);
+  assert.equal(await page.locator('#forecast-dashboard-tables [data-f-billed]').count(),1,'quotes without invoices cannot be marked billed');
+  const excludedWithScope=await page.locator('#forecast-dashboard-tables tbody tr').count();
+  await openActions(scopeRow());
+  await scopeRow().locator('[data-f-billed]').click();
+  assert.equal(await scopeRow().count(),0);
+  assert.equal(await page.locator('#forecast-dashboard-tables tbody tr').count(),excludedWithScope-1);
+  await page.reload();
+  await page.locator('[data-f-action=quotes]').click();
+  await page.locator('[data-f-filter=excluded]').click();
+  assert.doesNotMatch(await page.locator('#forecast-dashboard-tables').innerText(),/Q-COVERED|Q-SCOPE/,'the billed mark is saved');
   assert.deepEqual(errors,[]);
   assert.deepEqual(errors,[]);
   console.log('Facturation : statuts, reste candidat, totaux, acompte déduit du reste, situations impayées, attentes séparées et décision mémorisée validés.');
