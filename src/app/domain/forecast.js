@@ -240,8 +240,12 @@ export function reconcileForecast(documents, choices) {
     const auto = !manual && !!situation && ['unmatched', 'partial'].includes(row.status) && row.proposed > 0;
     const choice = manual || (auto ? { action: 'include', situation,
       remaining: row.proposed, fingerprint: row.fingerprint, quote: row } : undefined);
-    return { ...row, choice, auto, missing: false,
-      review: !!choice && (choice.fingerprint !== row.fingerprint || allocationConflict(row)),
+    // A manual amount kept after the export shows the quote fully billed must be re-examined,
+    // unless the user confirmed it for this exact evidence.
+    const billedConflict = manual?.action === 'include' && manual.remaining > 0 &&
+      row.status === 'complete' && manual.billingOverride !== row.fingerprint;
+    return { ...row, choice, auto, missing: false, billedConflict,
+      review: !!choice && (choice.fingerprint !== row.fingerprint || allocationConflict(row) || billedConflict),
       allocationConflict: allocationConflict(row) };
   });
   for (const [key, choice] of choices) {

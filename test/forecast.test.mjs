@@ -310,3 +310,28 @@ test('different IDs with identical name and TTC require manual confirmation desp
   assert.equal(alreadyMatched[0].probableInvoices,undefined);
   assert.equal(alreadyMatched[1].status,'complete');
 });
+test('a manual amount kept on a quote the export shows fully billed is suspended until confirmed for that evidence', () => {
+  const documents = prepareDocuments([doc('q', 100), doc('f', 100, 'Facture')]);
+  const row = match([doc('q', 100), doc('f', 100, 'Facture')])[0];
+  assert.equal(row.status, 'complete');
+  const data = { years: { 2026: { monthly: { ca: [] }, months_present: [1] } }, snapshot: { current: { year: '2026' } } };
+  const stale = reconcileForecast(documents, new Map([[row.key, choice(row)]]))[0];
+  assert.equal(stale.billedConflict, true); assert.equal(stale.review, true); assert.equal(stale.choice.remaining, 100);
+  assert.equal(forecastSummary([stale], data, 1000).confirmed, 0);
+  const zero = reconcileForecast(documents, new Map([[row.key, choice(row, { remaining: 0 })]]))[0];
+  assert.equal(zero.billedConflict, false); assert.equal(zero.review, false);
+  const kept = reconcileForecast(documents, new Map([[row.key, choice(row, { billingOverride: row.fingerprint })]]))[0];
+  assert.equal(kept.billedConflict, false); assert.equal(forecastSummary([kept], data, 1000).confirmed, 100);
+  const outdated = reconcileForecast(documents, new Map([[row.key, choice(row, { billingOverride: 'older evidence' })]]))[0];
+  assert.equal(outdated.billedConflict, true);
+  const partial = reconcileForecast(prepareDocuments([doc('q', 100), doc('f', 30, 'Facture de situation')]),
+    new Map([[row.key, choice(row, { remaining: 100 })]]))[0];
+  assert.equal(partial.billedConflict, false);
+});
+test('forecast storage accepts an optional billing override fingerprint', () => {
+  let raw = null; const memory = { getItem: () => raw, setItem: (k, v) => { raw = v; } };
+  const row = match([doc('q', 100)])[0];
+  assert.equal(createForecastStorage(memory).set(row.key, choice(row, { billingOverride: row.fingerprint })), true);
+  assert.equal(createForecastStorage(memory).choices.get(row.key).billingOverride, row.fingerprint);
+  assert.throws(() => createForecastStorage(memory).set(row.key, choice(row, { billingOverride: true })));
+});
